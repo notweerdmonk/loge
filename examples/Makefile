@@ -1,4 +1,26 @@
-.DEFAULT_GOAL: all
+# MIT License
+
+# Copyright (c) 2026 notweerdmonk
+
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+.DEFAULT_GOAL= all
 
 CXX_VERSION := c++2a
 C_VERSION := c11
@@ -26,15 +48,6 @@ endif
 ifeq ($(DEBUG),LOGS)
 CFLAGS += -DDEBUG_LEVEL=2
 endif
-endif
-
-ifneq ($(strip $(EXPLOIT_ARCH)),)
-CFLAGS += -DEXP_ARCH=EXP_ARCH_$(EXPLOIT_ARCH)
-NO_OPTIMIZE := 1
-endif
-ifneq ($(strip $(EXPLOIT_SYSCALLS)),)
-CFLAGS += -DEXP_SYSCALLS=$(EXPLOIT_SYSCALLS)
-NO_OPTIMIZE := 1
 endif
 
 ifneq ($(NO_OPTIMIZE),)
@@ -100,39 +113,6 @@ ctestwin: ../loge.hpp ctest.c logmore.c
 clean-tests-win:
 	-rm -f test.obj logmore.obj ctestwin.exe cctestwin.exe
 
-# Seccomp exploit
-
-SECCOMP_EXPLOIT_C_SOURCES := seccomp-exploit.c
-
-SECCOMP_EXPLOIT_ASM_SOURCES := write32.S
-
-SECCOMP_EXPLOIT_C_OBJECTS := $(subst .c,.o,$(SECCOMP_EXPLOIT_C_SOURCES))
-SECCOMP_EXPLOIT_ASM_OBJECTS := $(subst .S,.o,$(SECCOMP_EXPLOIT_ASM_SOURCES))
-SECCOMP_EXPLOIT_OBJECTS := $(SECCOMP_EXPLOIT_C_OBJECTS) $(SECCOMP_EXPLOIT_ASM_OBJECTS)
-
-SECCOMP_EXPLOIT_TARGETS := seccomp-exploit
-
-%.o: %.S
-	gcc -no-pie -c $< -o $@
-
-$(SECCOMP_EXPLOIT_C_OBJECTS): %.o: %.c
-	echo $@
-	echo $^
-	gcc $(GNU_WARNINGS) -std=$(C_VERSION) $(CFLAGS) --no-pie $(INCLUDE_FLAGS) -c $< -o $@
-
-$(SECCOMP_EXPLOIT_TARGETS): $(SECCOMP_EXPLOIT_OBJECTS)
-	gcc $(GNU_WARNINGS) -std=$(C_VERSION) $(CFLAGS) $(OPTMIZATION) -no-pie $(INCLUDE_FLAGS) $^ -o $@
-
-clean-exploit:
-	-rm -f \
-		$(SECCOMP_EXPLOIT_TARGETS) \
-		$(SECCOMP_EXPLOIT_C_OBJECTS) \
-		$(SECCOMP_EXPLOIT_C_OBJECTS:.o=.i) \
-		$(SECCOMP_EXPLOIT_C_OBJECTS:.o=.s) \
-		$(SECCOMP_EXPLOIT_ASM_OBJECTS) \
-		$(SECCOMP_EXPLOIT_ASM_OBJECTS:.o=.i) \
-		$(SECCOMP_EXPLOIT_ASM_OBJECTS:.o=.s) \
-
 # Common targets
 
-clean: clean-exploit clean-tests-linux clean-tests-win
+clean: clean-tests-linux clean-tests-win
