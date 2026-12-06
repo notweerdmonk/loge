@@ -48,6 +48,16 @@
 #endif
 #define _GNU_SOURCE 1 /* For reallocarray */
 
+/* Extract basename when file path is absolute */
+#define __FILENAME__ (__builtin_strrchr("/" __FILE__, '/') + 1)
+
+/* Strip parameter specification from function signature */
+#define __FUNCNAME__ \
+  ({ \
+   const char *start = __PRETTY_FUNCTION__; \
+   const char *end = __builtin_strchr(__PRETTY_FUNCTION__, '('); \
+   end ? strndupa(start, (size_t)(end - start)) : start; \
+  })
 
 /* linux */
 #include <unistd.h>
@@ -809,7 +819,7 @@ const char *loglevel_strtbl_color[] =  {
           p, \
           (level) & ~LOGCOLOR, \
           __LINE__, \
-          __FILE__, \
+          __FILENAME__, \
           __VA_ARGS__ \
         ); \
   } while (0)
@@ -822,7 +832,7 @@ const char *loglevel_strtbl_color[] =  {
           p, \
           (level) | LOGCOLOR, \
           __LINE__, \
-          __FILE__, \
+          __FILENAME__, \
           __VA_ARGS__ \
         ); \
   } while (0)
@@ -2106,7 +2116,7 @@ size_t loge_put_time(struct loge *ploge, struct tm *ptm) {
       (ploge)->log( \
           (level) & ~loge<>::loge_level::LOGCOLOR, \
           __LINE__, \
-          __FILE__, \
+          __FILENAME__, \
           __VA_ARGS__ \
         ); \
   } while (0)
@@ -2117,7 +2127,7 @@ size_t loge_put_time(struct loge *ploge, struct tm *ptm) {
       (ploge)->log( \
           (level) | loge<>::loge_level::LOGCOLOR, \
           __LINE__, \
-          __FILE__, \
+          __FILENAME__, \
           __VA_ARGS__ \
         ); \
   } while (0)
