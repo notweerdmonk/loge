@@ -771,8 +771,8 @@ error:
 static
 const char *loglevel_strtbl[] =  {
   "",
-  "DEBUG",
   "INFO",
+  "DEBUG",
   "WARNING",
   "ERROR",
   "CRITICAL"
@@ -781,8 +781,8 @@ const char *loglevel_strtbl[] =  {
 static
 const char *loglevel_strtbl_color[] =  {
   "",
-  ANSI_FG_BLUE   ANSI_BG_RESET "DEBUG"    ANSI_RESET,
   ANSI_FG_GREEN  ANSI_BG_RESET "INFO"     ANSI_RESET,
+  ANSI_FG_BLUE   ANSI_BG_RESET "DEBUG"    ANSI_RESET,
   ANSI_FG_YELLOW ANSI_BG_RESET "WARNING"  ANSI_RESET,
   ANSI_FG_RED    ANSI_BG_RESET "ERROR"    ANSI_RESET,
   ANSI_FG_WHITE  ANSI_BG_RED   "CRITICAL" ANSI_RESET
