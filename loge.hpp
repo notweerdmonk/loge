@@ -959,6 +959,19 @@ int loge_datafn_va(size_t nargs UNUSED, va_list va) {
 }
 
 /**
+ * @brief Get the log type/level
+ * @param ploge Pointer to struct loge
+ * @param Enum denoting the log type/level
+ *
+ * @see enum loge_level
+ */
+UNUSED
+static
+enum loge_level loge_get_level(struct loge *plog) {
+  return plog ? LOGE_LEVEL(plog->log_type) : LOGE_MAX;
+}
+
+/**
  * @brief Get pointer to a string containing the name of the log type/level
  * @param level Enum mentioning the log type/level
  * @return Pointer to a string
@@ -967,7 +980,7 @@ int loge_datafn_va(size_t nargs UNUSED, va_list va) {
  */
 UNUSED
 static
-const char* loge_get_level(enum loge_level level) {
+const char* loge_get_level_string(enum loge_level level) {
   return level > LOGE_ALL && level < LOGE_MAX ?
     loglevel_strtbl[level] :
     NULL;
@@ -2456,7 +2469,11 @@ class loge {
     }
   }
 
-  const char* get_level(enum loge_level level) {
+  enum loge_level get_level() {
+    return level;
+  }
+
+  const char* get_level_string(enum loge_level level) {
     return level > loge<>::ALL && level < loge<>::MAX ?
       loglevel_strtbl[level] :
       NULL;
