@@ -2353,13 +2353,14 @@ class loge {
 
   static
   int datafn_va(size_t nargs UNUSED, va_list va) {
-    loge<> *ploge = va_arg(va, loge<>*);
+    using loge_type = loge<timestamp, buffer_size>;
+    loge_type *ploge = va_arg(va, loge_type*);
     std::ostream *p_os = va_arg(va, std::ostream*);
     time_t t = va_arg(va, time_t);
     const char *filename = va_arg(va, const char*);
     int linenumber = va_arg(va, int);
-    enum loge<>::loge_level loglevel =
-      static_cast<enum loge<>::loge_level>(va_arg(va, int));
+    enum loge_type::loge_level loglevel =
+      static_cast<enum loge_type::loge_level>(va_arg(va, int));
     const char *msg = va_arg(va, const char*);
 
     return ploge->datafn(
@@ -2401,7 +2402,7 @@ class loge {
   }
 
   virtual int datafn(
-    loge<> *ploge UNUSED,
+    loge<timestamp, buffer_size> *ploge UNUSED,
     std::ostream* p_os UNUSED,
     std::time_t& time UNUSED,
     const std::string& filename UNUSED,
