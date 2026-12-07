@@ -104,6 +104,8 @@ clean-tests-linux:
 
 INCLUDE_FLAGS_MSVC := $(foreach include_dir, $(INCLUDE_DIRS), /I$(include_dir))
 
+windows: cctestwin ctestwin
+
 cctestwin: ../loge.hpp fdlogger.hpp filelogger.hpp cctest.cc
 	cl.exe /EHsc $(INCLUDE_FLAGS_MSVC) cctest.cc /Fe: $@
 

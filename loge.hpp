@@ -2769,37 +2769,41 @@ class loge {
 
     int len = 0;
 
+    if (!is_datafn_implemented()) {
 #if __cplusplus >= 201703L
 
-    if constexpr (timestamp) {
-      len = snprintf(buffer.data(), buffer.size(),
-          "%02d-%02d-%04d:%02d:%02d:%02d: %s:%0*d: %-*s: ",
-          localtm.tm_mon + 1, localtm.tm_mday, localtm.tm_year + 1900,
-          localtm.tm_hour, localtm.tm_min, localtm.tm_sec,
-          filename,
-          (unsigned int)static_cast<int>(linenumwidth), linenumber,
-          en_color ? 22 : 8, loglvlstr
-        );
+      if constexpr (timestamp) {
+        len = snprintf(buffer.data(), buffer.size(),
+            "%02d-%02d-%04d:%02d:%02d:%02d: %s:%0*d: %-*s: ",
+            localtm.tm_mon + 1, localtm.tm_mday, localtm.tm_year + 1900,
+            localtm.tm_hour, localtm.tm_min, localtm.tm_sec,
+            filename,
+            (unsigned int)static_cast<int>(linenumwidth), linenumber,
+            en_color ? 22 : 8, loglvlstr
+          );
 
-    } else {
-      len = snprintf(buffer.data(), buffer.size(),
-          "%s:%0*d: %-*s: ",
-          filename,
-          static_cast<int>(linenumwidth), linenumber,
-          en_color ? 22 : 8, loglvlstr
-        );
-    }
+      } else {
+        len = snprintf(buffer.data(), buffer.size(),
+            "%s:%0*d: %-*s: ",
+            filename,
+            static_cast<int>(linenumwidth), linenumber,
+            en_color ? 22 : 8, loglvlstr
+          );
+      }
 
 #else /* __cplusplus >= 201703L */
 
-    len =
-      make_prefix(buffer.data(), buffer.size(), &localtm, en_color, filename,
-          linenumber, loglvlstr);
+      len =
+        make_prefix(buffer.data(), buffer.size(), &localtm, en_color, filename,
+            linenumber, loglvlstr);
 
 #endif /* __cplusplus >= 201703L */
 
+    }
+
     std::va_list args;
     va_start(args, msg);
+
     len += vsnprintf(buffer.data() + len, buffer.size() - len, msg, args);
     va_end(args);
 
@@ -2817,7 +2821,8 @@ class loge {
             1,
             7,
             p_os != nullptr,
-            this, p_os, t, filename, linenumber, loglevel, msg
+            this, p_os, t, filename, linenumber, loglevel,
+            buffer.data()
         );
 
       switch (ret) {

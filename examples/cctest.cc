@@ -1,3 +1,27 @@
+/*
+  MIT License
+
+  Copyright (c) 2026 notweerdmonk
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+*/
+
 #if defined(__linux) || defined(__linux__)
 #include <unistd.h>
 #endif
@@ -27,18 +51,20 @@ class custom_logger : public custom_logger_base {
 
     char buf[1024];
 
-    int done = snprintf(buf, sizeof(buf),
+    int len = snprintf(
+        buf, sizeof(buf),
 #ifdef _MSC_VER
-        "%llu: %s:%04d: %-22s - %s\n",
+        "%llu - %s - %04d - %-22s - %s\n",
 #else
-        "%lu: %s:%04d: %-22s - %s\n",
+        "%lu - %s - %04d - %-22s - %s\n",
 #endif
         time,
         filename.c_str(), linenum,
         loglvl_str,
-        msg.c_str());
+        msg.c_str()
+    );
 
-    p_os->write(buf, done);
+    p_os->write(buf, len);
 
     return 0;
   }
