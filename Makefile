@@ -36,9 +36,14 @@ examples-windows:
 tests:
 	$(MAKE) -C tests
 
+verify:
+	$(MAKE) -C tests verify
+
 seccomp-exploit:
 	$(MAKE) -C seccomp_exploit
 
+logverifier:
+	$(MAKE) -C tests/verifier
 
 clean-examples:
 	$(MAKE) -C examples clean
@@ -48,6 +53,9 @@ clean-tests:
 
 clean-exploit:
 	$(MAKE) -C seccomp_exploit clean
+
+clean-logverifier:
+	$(MAKE) -C tests/verifier clean
 
 clean: clean-examples clean-tests clean-exploit
 

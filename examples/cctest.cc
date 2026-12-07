@@ -24,6 +24,7 @@
 
 #if defined(__linux) || defined(__linux__)
 #include <unistd.h>
+#include <getopt.h>
 #endif
 #include <loge.hpp>
 #include <fdlogger.hpp>
@@ -76,7 +77,46 @@ class custom_logger : public custom_logger_base {
   }
 };
 
-int main() {
+static void print_usage(char *program_name) {
+  char *p = strrchr(program_name, '/');
+  printf("Usage: %s [OPTIONS]\n", !p ? program_name : p);
+  printf("\n");
+  printf("Options:\n");
+  printf("  -v, --verifier           "
+         "output logs for log verifier\n");
+  printf("  -h, --help               "
+         "display this help message\n\n");
+}
+
+int main(int argc, char *argv[]) {
+  static const struct option long_options[] = {
+      { "verifier", no_argument,  NULL, 'v' },
+      { "help",     no_argument,  NULL, 'h' },
+      { NULL,        0,           NULL,  0  }
+  };
+
+  int verifier = 0;
+
+  int option;
+  while (
+      (option = getopt_long(argc, argv, "vh", long_options, NULL)) != -1
+  ) {
+      switch (option) {
+      case 'v':
+          verifier = 1;
+          break;
+
+      case 'h':
+          print_usage(argv[0]);
+          return EXIT_SUCCESS;
+
+      case '?':
+      default:
+          print_usage(argv[0]);
+          return EXIT_FAILURE;
+      }
+  }
+
   loge<true> logger(loge<>::ALL);
 
   LOGE_COLOR(&logger, loge<>::INFO, "Default stdout %d %s", 10, "foo");
@@ -96,7 +136,9 @@ int main() {
    * Call unset_file() to free the ofstream object associated with output file
    */
   logger.unset_file();
-  LOGE(&logger, loge<>::INFO, "This will not get logged");
+  if (!verifier) {
+    LOGE(&logger, loge<>::INFO, "This will not get logged");
+  }
 
   /* Any logger object can be reused to log to an open file descriptor */
 #if defined(__linux__) || defined(__linux) || defined(__FreeBSD__) \
@@ -146,7 +188,9 @@ int main() {
   LOGE(&logger, loge<>::CRITICAL, "Stderr filestream %d %s", 10, "grokking");
 
   /* Reuse for writing to UDP socket */
+  lg_set_logging(!verifier);
   if (logger.connect("::1", 8887, 0, 1)) {
+    lg_set_logging(1);
     LOGE(&logger, loge<>::INFO, "UDP socket %d %s", 10, "foo");
     LOGE(&logger, loge<>::DEBUG, "UDP socket %d %s", 10, "bar");
     LOGE(&logger, loge<>::WARNING, "UDP socket %d %s", 10, "baz");
@@ -158,7 +202,9 @@ int main() {
   }
 
   /* Reuse for writing to TCP socket */
+  lg_set_logging(!verifier);
   if (logger.connect("::1", 8889, 1, 1)) {
+    lg_set_logging(1);
     LOGE(&logger, loge<>::INFO, "TCP socket %d %s", 10, "foo");
     LOGE(&logger, loge<>::DEBUG, "TCP socket %d %s", 10, "bar");
     LOGE(&logger, loge<>::WARNING, "TCP socket %d %s", 10, "baz");
@@ -174,11 +220,13 @@ int main() {
   /* Set the ostream pointer to nullptr */
   logger.unset_ostream();
   /* Never logged */
-  LOGE(&logger, loge<>::INFO, "Never %d %s", 10, "foo");
-  LOGE(&logger, loge<>::DEBUG, "Never %d %s", 10, "bar");
-  LOGE(&logger, loge<>::WARNING, "Never %d %s", 10, "baz");
-  LOGE(&logger, loge<>::ERROR, "Never %d %s", 10, "pebkac");
-  LOGE(&logger, loge<>::CRITICAL, "Never %d %s", 10, "grokking");
+  if (!verifier) {
+    LOGE(&logger, loge<>::INFO, "Never %d %s", 10, "foo");
+    LOGE(&logger, loge<>::DEBUG, "Never %d %s", 10, "bar");
+    LOGE(&logger, loge<>::WARNING, "Never %d %s", 10, "baz");
+    LOGE(&logger, loge<>::ERROR, "Never %d %s", 10, "pebkac");
+    LOGE(&logger, loge<>::CRITICAL, "Never %d %s", 10, "grokking");
+  }
 
   /* Log using custom log function with formatted log message */
 #if defined(__linux__) || defined(__linux) || defined(__FreeBSD__) \

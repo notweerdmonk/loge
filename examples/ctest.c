@@ -25,6 +25,9 @@
 #undef _GNU_SOURCE
 #define _GNU_SOURCE 1 /* For strcasestr */
 
+#if defined(__linux) || defined(__linux__)
+#include <getopt.h>
+#endif
 #include <loge.hpp>
 
 struct loge logger;
@@ -107,7 +110,46 @@ void log_stuff_nocolor() {
 
 extern void log_more_stuff();
 
-int main() {
+static void print_usage(char *program_name) {
+  char *p = strrchr(program_name, '/');
+  printf("Usage: %s [OPTIONS]\n", !p ? program_name : p);
+  printf("\n");
+  printf("Options:\n");
+  printf("  -v, --verifier           "
+         "output logs for log verifier\n");
+  printf("  -h, --help               "
+         "display this help message\n\n");
+}
+
+int main(int argc, char *argv[]) {
+  static const struct option long_options[] = {
+      { "verifier", no_argument,  NULL, 'v' },
+      { "help",     no_argument,  NULL, 'h' },
+      { NULL,        0,           NULL,  0  }
+  };
+
+  int verifier = 0;
+
+  int option;
+  while (
+      (option = getopt_long(argc, argv, "vh", long_options, NULL)) != -1
+  ) {
+      switch (option) {
+      case 'v':
+          verifier = 1;
+          break;
+
+      case 'h':
+          print_usage(argv[0]);
+          return EXIT_SUCCESS;
+
+      case '?':
+      default:
+          print_usage(argv[0]);
+          return EXIT_FAILURE;
+      }
+  }
+
   /* Initialize with increased buffer size, 6 digits for line number,
    * LOGE_ALL level, stdout stream and default callback function
    */
@@ -130,8 +172,10 @@ int main() {
   log_stuff_nocolor();
   loge_unset_file(&logger);
 
-  /* Logger callback is unset now */
-  LOGE(&logger, LOGE_CRITICAL, "This should cause an error message");
+  if (!verifier) {
+    /* Logger callback is unset now */
+    LOGE(&logger, LOGE_CRITICAL, "This should cause an error message");
+  }
 
   /* Log to an open file descriptor */
 #if defined(__linux__) || defined(__linux) || defined(__FreeBSD__) || defined(__OpenBSD__)
@@ -161,7 +205,9 @@ int main() {
   /* Log using UDP */
 #if 1
   /* Connect using IPv6 */
+  lg_set_logging(!verifier);
   if (!loge_connect(&logger, "::1", 8887, 0, 1, NULL)) {
+    lg_set_logging(1);
 #else
   /* Connect using IPv4 */
   if (!loge_connect(&logger, "127.0.0.1", 8888, 0, 0, NULL)) {
@@ -173,7 +219,9 @@ int main() {
   /* Log using TCP */
 #if 1
   /* Connect using IPv6 */
+  lg_set_logging(!verifier);
   if (!loge_connect(&logger, "::1", 8889, 1, 1, NULL)) {
+    lg_set_logging(1);
 #else
   /* Connect using IPv4 */
   if (!loge_connect(&logger, "127.0.0.1", 8888, 1, 0, NULL)) {
@@ -186,7 +234,10 @@ int main() {
   loge_reset_logfn(&logger);
   /* Set the FILE pointer to NULL */
   loge_unset_fileptr(&logger);
-  log_stuff(); // never gets logged
+  /* Never logged */
+  if (!verifier) {
+    log_stuff();
+  }
 
   /* Log using custom callback function with formatted log message */
   loge_set_stdout(&logger);

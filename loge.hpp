@@ -135,8 +135,41 @@
 #define ANSI_BG_RESET   "\x1b[49m"
 
 
+/* Stringification macros */
+#define __xstr(s) __tostr(s)
+#define __tostr(s) #s
+
+/* Unused variables and functions */
+#if __cplusplus >= 201703L
+
+#define UNUSED [[maybe_unused]]
+
+#elif defined(__GNUC__)
+
+#define UNUSED __attribute__((unused))
+
+#else
+
+#define UNUSED
+
+#endif
+
+#define UNUSED_VAR(x) (void)x
+
 /* Error reporting macros */
 #ifndef __cplusplus
+
+/* This FILE* is used for library internal logging */
+static FILE *lgfileptr = NULL;
+
+UNUSED
+static void lg_set_logging(int en) {
+  if (!en) {
+    lgfileptr = NULL;
+  } else {
+    lgfileptr = stderr;
+  }
+}
 
 #ifdef lgperror
 
@@ -148,7 +181,8 @@
 
 #define lgperror(msg) \
   do { \
-    fprintf(stderr, "%s: %d: " msg ": %s\n", \
+    if (!lgfileptr) break; \
+    fprintf(lgfileptr, "%s: %d: " msg ": %s\n", \
             __func__, \
             __LINE__, \
             strerror(errno) \
@@ -167,7 +201,8 @@
 
 #define lgerror(msg, ...) \
   do { \
-    fprintf(stderr, "%s: %d: " msg "\n", \
+    if (!lgfileptr) break; \
+    fprintf(lgfileptr, "%s: %d: " msg "\n", \
             __func__, \
             __LINE__, \
             __VA_ARGS__ \
@@ -186,7 +221,8 @@
 
 #define lgdebug(fmt, ...) \
   do { \
-    fprintf(stderr, "%s: %d: " fmt "\n", \
+    if (!lgfileptr) break; \
+    fprintf(lgfileptr, "%s: %d: " fmt "\n", \
             __func__, \
             __LINE__, \
             __VA_ARGS__ \
@@ -213,9 +249,23 @@
 #include <array>
 #include <cstdio>
 
+/* This std::ostream is sued for library internal logging */
+static std::ostream *plgostream = &std::cerr;
+
+UNUSED
+static void lg_set_logging(bool en) {
+  if (!en) {
+    plgostream = nullptr;
+  } else {
+    plgostream = &std::cerr;
+  }
+}
+
 #define lgperror(msg) \
   do { \
-    std::cerr << __func__ << ": " << msg << ": " << strerror(errno) << '\n'; \
+    if (!plgostream) break; \
+    *plgostream << __func__ << ": " << msg << ": " \
+      << strerror(errno) << '\n'; \
   } while (0)
 
 #ifdef lgerror
@@ -228,12 +278,13 @@
 
 #define lgerror(fmt, ...) \
   do { \
+    if (!plgostream) break; \
     enum { LGERROR_BUFFER_SIZE = 1024 }; \
     std::array<char, LGERROR_BUFFER_SIZE> buffer; \
     snprintf(buffer.data(), LGERROR_BUFFER_SIZE, \
         fmt, __VA_ARGS__); \
     buffer[LGERROR_BUFFER_SIZE - 1] = '\0'; \
-    std::cerr << __func__ << ": " << buffer.data() << '\n'; \
+    *plgostream << __func__ << ": " << buffer.data() << '\n'; \
   } while (0)
 
 #ifdef lgdebug
@@ -263,27 +314,6 @@
 #endif /* DEBUG_LEVEL && DEBUG_LEVEL >= 2 */
 
 #endif /* !__cplusplus */
-
-/* Stringification macros */
-#define __xstr(s) __tostr(s)
-#define __tostr(s) #s
-
-/* Unused variables and functions */
-#if __cplusplus >= 201703L
-
-#define UNUSED [[maybe_unused]]
-
-#elif defined(__GNUC__)
-
-#define UNUSED __attribute__((unused))
-
-#else
-
-#define UNUSED
-
-#endif
-
-#define UNUSED_VAR(x) (void)x
 
 /* Adjustment for fdopen */
 #if defined(_MSC_VER)
@@ -1400,6 +1430,9 @@ int loge_syslog_priority(struct loge *ploge) {
  * @param fn Callback function used for writing log messages to output
  * steam. Default callback function will be set if NULL is passed.
  *
+ * Note that calling loge_setup will always enable library internal logging.
+ * User is advised to call lg_set_logging(0) to disable it if required.
+ *
  * @see log_fn
  * @see LOGE_TYPE
  */
@@ -1419,6 +1452,8 @@ void loge_setup(
   if (!ploge) {
     return;
   }
+
+  lg_set_logging(1);
 
   ploge->bufptr = ploge->buffer;
   ploge->bufcap = BUFFER_SIZE * sizeof(char);
