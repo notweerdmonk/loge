@@ -452,7 +452,7 @@ provided to the `make` invocation.
 **Enable debugging symbols and preserve intermediary artifacts**
 
 ```console
-$ DEBUG=DEBUG make
+$ DEBUG=1 make
 ```
 
 **Additionally enable logging from within the `loge` library**
@@ -461,14 +461,42 @@ $ DEBUG=DEBUG make
 $ DEBUG=LOGS make
 ```
 
-The `Linux` and `BSD` variant examples and tests can be build using the `linux`
+The `Linux` and `BSD` variant examples and tests can be build using the
+`examples-linux` goal.
+
+```console
+$ make examples-linux
+```
+
+`Windows` variant examples and tests are build using the `examples-windows`
 goal.
 
 ```console
-$ make linux
+$ make examples-windows
 ```
 
-`Windows` variant examples and tests are build using the default goal.
+## Verification
+
+A log output verifier program is provided under the `tests/verifier`
+subdirectory which matches lines read from `stdin` or a file, against set of
+pre-defined regex patterns; additional supplementary patterns can be provided as
+command line options. The program supports line buffered and streaming input
+modes. The exit status code of the program signifies whether the verification
+succeeded or failed; lines which fail against all regex patterns get printed.
+
+```console
+$ make verify
+```
+
+```console
+$ cd tests
+$ make verify-ctest
+```
+
+```console
+$ cd tests
+$ make verify-cctest
+```
 
 ## Seccomp filters for syscalls across architectures
 
@@ -487,18 +515,20 @@ This is not a complete and fine-grained solution yet.
 
 **These system calls are filtered**
 
-- ptrace        - umask         - tgkill
-- execve        - mount         - tkill
-- execveat      - umount2       - fchmod
-- fork          - bind          - fchown
-- vfork         - listen        - chmod
-- clone         - accept        - chown
-- setuid        - sendto        - rename
-- setgid        - recvfrom      - renameat
-- setresuid     - sendms        - getdents
-- setresgid     - recvms        - getdents6
-- ioctl         - sendfile      - prctl
-- chroot        - kill          - mprotect
+| Filtered  | System   |  Calls    |
+| --------- | -------- | --------- |
+| ptrace    | umask    | tgkill    |
+| execve    | mount    | tkill     |
+| execveat  | umount2  | fchmod    |
+| fork      | bind     | fchown    |
+| vfork     | listen   | chmod     |
+| clone     | accept   | chown     |
+| setuid    | sendto   | rename    |
+| setgid    | recvfrom | renameat  |
+| setresuid | sendms   | getdents  |
+| setresgid | recvms   | getdents6 |
+| ioctl     | sendfile | prctl     |
+| chroot    | kill     | mprotect  |
 
 **These architectures are filtered for above system calls**
 
@@ -522,13 +552,13 @@ provided to the `make` invocation.
 **Disable any architecture blocking**
 
 ```console
-$ EXPOLIT_ARCH=ANY make seccomp-exploit
+$ EXPOLIT_ARCH=any make seccomp-exploit
 ```
 
 **Disable particular architecture blocking**
 
 ```console
-$ EXPLOIT_ARCH=I386 make seccomp-exploit
+$ EXPLOIT_ARCH=i386 make seccomp-exploit
 ```
 
 ```console
